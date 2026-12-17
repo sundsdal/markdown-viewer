@@ -597,7 +597,11 @@ struct MarkdownWebView: NSViewRepresentable {
                             const parent = node.parentNode;
                             if (!parent) return NodeFilter.FILTER_REJECT;
                             const tag = parent.nodeName;
-                            if (tag === "SCRIPT" || tag === "STYLE" || tag === "MARK" || parent.closest(".mermaid")) {
+                            // Skip the viewer's own hit markers, not documents' <mark>
+                            // (==text==). Mermaid and KaTeX output is generated
+                            // layout; KaTeX also repeats each formula as MathML.
+                            if (tag === "SCRIPT" || tag === "STYLE"
+                                || parent.closest("mark." + HIT_CLASS + ", .mermaid, .katex")) {
                                 return NodeFilter.FILTER_REJECT;
                             }
                             return NodeFilter.FILTER_ACCEPT;

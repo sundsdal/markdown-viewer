@@ -43,12 +43,12 @@ enum MarkdownHTMLRenderer {
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
             font-size: \(fontSize)px;
-            line-height: 1.6;
+            line-height: 1.45;
             color: var(--md-fg);
             background: var(--md-bg);
             max-width: 720px;
             margin: 0 auto;
-            padding: 40px;
+            padding: 24px 40px 40px;
             -webkit-font-smoothing: antialiased;
             overflow-wrap: break-word;
         }
@@ -60,15 +60,18 @@ enum MarkdownHTMLRenderer {
         h6 { font-size: \(fontSize * 0.9)px; font-weight: 600; margin: 0.6em 0 0.2em; color: var(--md-secondary); }
         h1, h2 { padding-bottom: 0.25em; border-bottom: 1px solid var(--md-border); }
         h1, h2, h3, h4, h5, h6, .footnote-item { scroll-margin-top: 64px; }
-        p { margin: 0.7em 0; }
-        a { color: var(--md-link); }
+        h1, h2, h3, h4, h5, h6 { line-height: 1.25; }
+        body > :first-child { margin-top: 0.5em; }
+        p { margin: 0.65em 0; }
+        a { color: var(--md-link); text-decoration: none; }
+        a:hover { text-decoration: underline; }
         code {
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.85em;
             background: var(--md-inline-code-bg);
             color: var(--md-inline-code-fg);
-            padding: 0.1em 0.3em;
-            border-radius: 4px;
+            padding: 0.05em 0.15em;
+            border-radius: 3px;
         }
         pre {
             background: var(--md-code-bg);
@@ -77,6 +80,8 @@ enum MarkdownHTMLRenderer {
             padding: 12px 16px;
             overflow-x: auto;
             margin: 0.8em 0;
+            /* Tight enough for box-drawing characters to join up. */
+            line-height: 1.3;
         }
         pre code {
             background: none;
@@ -113,14 +118,20 @@ enum MarkdownHTMLRenderer {
             overflow-x: auto;
             display: block;
         }
+        /* Tables sit in the text column and only grow past it, centered, when
+           their content needs the room, up to the window width. */
         body > table {
             box-sizing: border-box;
-            width: calc(100vw - 80px);
-            margin-inline: calc((100% - (100vw - 80px)) / 2);
+            width: max-content;
+            min-width: 100%;
+            max-width: calc(100vw - 80px);
+            position: relative;
+            left: 50%;
+            transform: translateX(-50%);
         }
         th, td {
             border: 1px solid var(--md-border);
-            padding: 8px 14px;
+            padding: 6px 13px;
             text-align: left;
         }
         th {
@@ -133,11 +144,28 @@ enum MarkdownHTMLRenderer {
         blockquote > :first-child { margin-top: 0; }
         blockquote > :last-child { margin-bottom: 0; }
         ul, ol { padding-left: 1.6em; margin: 0.5em 0; }
-        li > ul, li > ol { margin: 0.15em 0; }
-        li > p { margin: 0.3em 0; }
+        li > ul, li > ol { margin: 0; }
+        li > p { margin: 0.25em 0; }
         .task-list-item { list-style-type: none; }
-        .task-list-item-checkbox { margin: 0 0.4em 0.2em -1.5em; vertical-align: middle; }
-        li { margin: 0.2em 0; }
+        .task-list-item-checkbox {
+            -webkit-appearance: none;
+            appearance: none;
+            box-sizing: border-box;
+            width: 0.95em;
+            height: 0.95em;
+            margin: 0 0.45em 0.15em -1.45em;
+            vertical-align: middle;
+            border: 1.5px solid var(--md-secondary);
+            border-radius: 3px;
+            background: transparent center / 80% no-repeat;
+            opacity: 1;
+        }
+        .task-list-item-checkbox:checked {
+            border-color: var(--md-link);
+            background-color: var(--md-link);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        }
+        li { margin: 0.1em 0; }
         hr { border: none; border-top: 1px solid var(--md-border); margin: 1.2em 0; }
         img, video { max-width: 100%; height: auto; border-radius: 4px; }
         figure { margin: 1em 0; text-align: center; }
@@ -149,7 +177,7 @@ enum MarkdownHTMLRenderer {
         dt { font-weight: 600; margin-top: 0.6em; }
         dd { margin: 0.2em 0 0.4em 1.5em; }
         kbd {
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.8em;
             padding: 0.1em 0.4em;
             border: 1px solid var(--md-border);
@@ -165,8 +193,8 @@ enum MarkdownHTMLRenderer {
         .footnotes ol { padding-left: 1.4em; }
         .markdown-alert {
             --alert-color: #2f81f7;
-            margin: 0.8em 0;
-            padding: 0.4em 1em;
+            margin: 0.65em 0;
+            padding: 0.1em 1em;
             border-left: 3px solid var(--alert-color);
         }
         .markdown-alert-tip { --alert-color: #2da44e; }
@@ -179,10 +207,12 @@ enum MarkdownHTMLRenderer {
             display: flex;
             align-items: center;
             gap: 0.5em;
+            margin-bottom: 0.2em;
             font-weight: 600;
             color: var(--alert-color);
         }
         .markdown-alert-title svg { fill: currentColor; flex: none; }
+        .markdown-alert-title + * { margin-top: 0; }
         .katex-block { overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }
         .katex-error { color: #e5534b; }
         .markdown-render-error { white-space: pre-wrap; }
@@ -209,14 +239,14 @@ enum MarkdownHTMLRenderer {
             background: var(--md-frontmatter-header-bg);
         }
         .frontmatter-title {
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.72em;
             font-weight: 650;
             letter-spacing: 0;
             color: var(--md-frontmatter-title);
         }
         .frontmatter-delimiter {
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.76em;
             color: var(--md-frontmatter-delimiter);
         }
@@ -227,7 +257,7 @@ enum MarkdownHTMLRenderer {
             row-gap: 0;
             margin: 0;
             padding: 12px 16px 14px 54px;
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.86em;
             line-height: 1.7;
         }
@@ -242,7 +272,7 @@ enum MarkdownHTMLRenderer {
         }
         .frontmatter-code code {
             display: block;
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.9em;
             line-height: 1.7;
             background: transparent;
@@ -304,7 +334,7 @@ enum MarkdownHTMLRenderer {
         }
         .frontmatter-footer {
             padding: 0 16px 13px 54px;
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.86em;
             line-height: 1;
             color: var(--md-frontmatter-delimiter);
