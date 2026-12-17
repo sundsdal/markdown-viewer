@@ -5,6 +5,10 @@ import Darwin
 
 struct MarkdownWebView: NSViewRepresentable {
     private static let resourceScheme = "markdown-resource"
+    /// Host for the few bundled files a page may load: KaTeX's stylesheet
+    /// and fonts. Documents are served from the `document` host.
+    private static let bundledResourceHost = "app"
+    private static let katexStylesheetName = "katex.min.css"
     let markdown: String
     let sourceFileURL: URL?
     let fontSize: Double
@@ -214,7 +218,7 @@ struct MarkdownWebView: NSViewRepresentable {
             // Resolve the file on the main actor; only Sendable values cross to
             // the background read.
             guard let url = urlSchemeTask.request.url,
-                  let fileURL = resourceURL(for: url) else {
+                  let fileURL = resourceURL(for: url) ?? Self.bundledResourceURL(for: url) else {
                 finish(id: taskID, cancellationToken: cancellationToken, error: URLError(.fileDoesNotExist))
                 return
             }
@@ -246,6 +250,22 @@ struct MarkdownWebView: NSViewRepresentable {
                 return nil
             }
             return URL(fileURLWithPath: url.path).resolvingSymlinksInPath()
+        }
+
+        /// Only KaTeX's stylesheet and fonts are reachable; nothing else in the
+        /// bundle is exposed to documents.
+        private static func bundledResourceURL(for url: URL) -> URL? {
+            guard url.scheme == MarkdownWebView.resourceScheme,
+                  url.host == MarkdownWebView.bundledResourceHost,
+                  url.path.hasPrefix("/") else {
+                return nil
+            }
+            let name = String(url.path.dropFirst())
+            guard name == MarkdownWebView.katexStylesheetName
+                    || name.range(of: #"^KaTeX_[A-Za-z0-9-]+\.woff2$"#, options: .regularExpression) != nil else {
+                return nil
+            }
+            return Bundle.main.url(forResource: name, withExtension: nil)
         }
 
         /// Removes and returns the task only if it is still the live request for
@@ -497,16 +517,23 @@ struct MarkdownWebView: NSViewRepresentable {
         return runtime.replacingOccurrences(of: "</script", with: "<\\/script", options: .caseInsensitive)
     }()
 
+    private static let katexStylesheetLink =
+        "<link rel=\"stylesheet\" href=\"\(resourceScheme)://\(bundledResourceHost)/\(katexStylesheetName)\">"
+
     // MARK: - Full HTML document
 
     private func buildFullHTML(markdown: String, fontSize: Double, theme: MarkdownTheme) -> String {
         let body = MarkdownHTMLRenderer.renderMarkdownDocument(markdown)
+        // Raw HTML in documents is sanitized; the policy is a second line of
+        // defense that lets only the viewer's own scripts run.
+        let nonce = UUID().uuidString
         return """
         <!DOCTYPE html>
         <html>
         <head>
         <meta charset="utf-8">
-        <script>
+        <meta http-equiv="Content-Security-Policy" content="script-src 'nonce-\(nonce)' 'unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'">
+        <script nonce="\(nonce)">
             (() => {
                 let pending = false;
 
@@ -651,8 +678,8 @@ struct MarkdownWebView: NSViewRepresentable {
                 return { applyHighlights, setSelected, clearHighlights };
             })();
         </script>
-        \(body.contains("class=\"mermaid\"") ? "<script>\n\(Self.mermaidRuntime)\n</script>" : "")
-        <script>
+        \(body.contains("class=\"mermaid\"") ? "<script nonce=\"\(nonce)\">\n\(Self.mermaidRuntime)\n</script>" : "")
+        <script nonce="\(nonce)">
             (() => {
                 function sourceFor(node) {
                     return node.dataset.mermaidSource || node.textContent || "";
@@ -735,238 +762,9 @@ struct MarkdownWebView: NSViewRepresentable {
         \(theme.cssVariableRule)
         </style>
         <style>
-            body {
-                font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
-                font-size: \(fontSize)px;
-                line-height: 1.65;
-                color: var(--md-fg);
-                background: var(--md-bg);
-                max-width: 720px;
-                margin: 0 auto;
-                padding: 40px;
-                -webkit-font-smoothing: antialiased;
-            }
-            h1 { font-size: \(fontSize * 2.0)px; font-weight: 700; margin: 1em 0 0.4em; }
-            h2 { font-size: \(fontSize * 1.5)px; font-weight: 600; margin: 0.9em 0 0.4em; }
-            h3 { font-size: \(fontSize * 1.25)px; font-weight: 600; margin: 0.7em 0 0.3em; }
-            h4 { font-size: \(fontSize * 1.1)px; font-weight: 600; margin: 0.6em 0 0.2em; }
-            p { margin: 0.6em 0; }
-            a { color: var(--md-link); }
-            code {
-                font-family: Menlo, Monaco, "SF Mono", monospace;
-                font-size: 0.875em;
-                background: var(--md-inline-code-bg);
-                color: var(--md-inline-code-fg);
-                padding: 2px 5px;
-                border-radius: 3px;
-            }
-            pre {
-                background: var(--md-code-bg);
-                border: 1px solid var(--md-border);
-                border-radius: 6px;
-                padding: 12px 16px;
-                overflow-x: auto;
-                margin: 0.8em 0;
-            }
-            pre code {
-                background: none;
-                color: inherit;
-                padding: 0;
-            }
-            pre.mermaid {
-                box-sizing: border-box;
-                padding: 16px;
-                overflow-x: auto;
-                text-align: center;
-            }
-            .mermaid svg {
-                display: block;
-                height: auto;
-                max-width: none;
-                margin: 0 auto;
-            }
-            pre.mermaid-error {
-                border-color: #c94040;
-                color: var(--md-fg);
-                white-space: pre-wrap;
-            }
-            blockquote {
-                border-left: 3px solid var(--md-border);
-                margin: 0.6em 0;
-                padding: 0.2em 0 0.2em 16px;
-                color: var(--md-secondary);
-            }
-            table {
-                border-collapse: collapse;
-                margin: 0.8em 0;
-                width: auto;
-                overflow-x: auto;
-                display: block;
-            }
-            body > table {
-                box-sizing: border-box;
-                width: calc(100vw - 80px);
-                margin-inline: calc((100% - (100vw - 80px)) / 2);
-            }
-            th, td {
-                border: 1px solid var(--md-border);
-                padding: 8px 14px;
-                text-align: left;
-            }
-            th {
-                font-weight: 600;
-                background: var(--md-table-header-bg);
-            }
-            tr:nth-child(even) td {
-                background: var(--md-table-stripe-bg);
-            }
-            ul, ol { padding-left: 1.5em; margin: 0.4em 0; }
-            li { margin: 0.2em 0; }
-            hr { border: none; border-top: 1px solid var(--md-border); margin: 1.2em 0; }
-            img { max-width: 100%; border-radius: 4px; }
-            .frontmatter {
-                margin: 0 0 36px;
-                padding: 0;
-                border: 1px solid var(--md-frontmatter-border);
-                border-radius: 8px;
-                background:
-                    linear-gradient(90deg, var(--md-frontmatter-gutter) 0 42px, transparent 42px),
-                    var(--md-frontmatter-bg);
-                color: var(--md-frontmatter-value);
-                box-shadow: inset 0 1px 0 var(--md-frontmatter-shadow);
-                overflow: hidden;
-            }
-            .frontmatter-header {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 14px;
-                min-height: 34px;
-                padding: 0 13px 0 54px;
-                border-bottom: 1px solid var(--md-frontmatter-block-border);
-                background: var(--md-frontmatter-header-bg);
-            }
-            .frontmatter-title {
-                font-family: Menlo, Monaco, "SF Mono", monospace;
-                font-size: 0.72em;
-                font-weight: 650;
-                letter-spacing: 0;
-                color: var(--md-frontmatter-title);
-            }
-            .frontmatter-delimiter {
-                font-family: Menlo, Monaco, "SF Mono", monospace;
-                font-size: 0.76em;
-                color: var(--md-frontmatter-delimiter);
-            }
-            .frontmatter-grid {
-                display: grid;
-                grid-template-columns: minmax(136px, max-content) minmax(0, 1fr);
-                column-gap: 10px;
-                row-gap: 0;
-                margin: 0;
-                padding: 12px 16px 14px 54px;
-                font-family: Menlo, Monaco, "SF Mono", monospace;
-                font-size: 0.86em;
-                line-height: 1.7;
-            }
-            .frontmatter-code {
-                margin: 0;
-                padding: 18px 18px 18px 54px;
-                border: 0;
-                border-radius: 0;
-                background: transparent;
-                overflow-x: auto;
-                white-space: pre-wrap;
-            }
-            .frontmatter-code code {
-                display: block;
-                font-family: Menlo, Monaco, "SF Mono", monospace;
-                font-size: 0.9em;
-                line-height: 1.7;
-                background: transparent;
-                color: var(--md-frontmatter-code-fg);
-                padding: 0;
-            }
-            .frontmatter-key {
-                margin: 0;
-                color: var(--md-frontmatter-key);
-                overflow-wrap: anywhere;
-            }
-            .frontmatter-key::after {
-                content: ":";
-                color: var(--md-frontmatter-punctuation);
-            }
-            .frontmatter-value {
-                margin: 0;
-                min-width: 0;
-                color: var(--md-frontmatter-value);
-            }
-            .frontmatter-scalar,
-            .frontmatter-string,
-            .frontmatter-date,
-            .frontmatter-number {
-                overflow-wrap: anywhere;
-            }
-            .frontmatter-string {
-                color: var(--md-frontmatter-string);
-            }
-            .frontmatter-date,
-            .frontmatter-number {
-                font-variant-numeric: tabular-nums;
-                color: var(--md-frontmatter-number);
-            }
-            .frontmatter-boolean {
-                font-variant-numeric: tabular-nums;
-                color: var(--md-frontmatter-boolean);
-            }
-            .frontmatter-null {
-                color: var(--md-frontmatter-null);
-            }
-            .frontmatter-punctuation {
-                color: var(--md-frontmatter-punctuation);
-            }
-            .frontmatter-array {
-                overflow-wrap: anywhere;
-            }
-            .frontmatter-block {
-                margin: 3px 0 5px;
-                padding: 9px 11px;
-                border-radius: 6px;
-                border: 1px solid var(--md-frontmatter-block-border);
-                background: var(--md-frontmatter-block-bg);
-                white-space: pre-wrap;
-            }
-            .frontmatter-block code {
-                font-size: 1em;
-                line-height: 1.55;
-            }
-            .frontmatter-footer {
-                padding: 0 16px 13px 54px;
-                font-family: Menlo, Monaco, "SF Mono", monospace;
-                font-size: 0.86em;
-                line-height: 1;
-                color: var(--md-frontmatter-delimiter);
-            }
-            .sy-comment { color: var(--md-syntax-comment); font-style: italic; }
-            .sy-key { color: var(--md-syntax-key); }
-            .sy-string { color: var(--md-syntax-string); }
-            .sy-number { color: var(--md-syntax-number); }
-            .sy-keyword { color: var(--md-syntax-keyword); }
-            .sy-boolean { color: var(--md-syntax-boolean); }
-            .sy-punctuation { color: var(--md-syntax-punctuation); }
-            mark.markdown-find-hit {
-                background: rgba(255, 213, 0, 0.55);
-                color: inherit;
-                border-radius: 2px;
-                padding: 0 1px;
-                box-shadow: 0 0 0 1px rgba(255, 213, 0, 0.55);
-            }
-            mark.markdown-find-current {
-                background: rgba(255, 138, 0, 0.95);
-                color: #1a1a1a;
-                box-shadow: 0 0 0 1px rgba(255, 138, 0, 0.95), 0 0 0 3px rgba(255, 138, 0, 0.25);
-            }
+        \(MarkdownHTMLRenderer.stylesheet(fontSize: fontSize))
         </style>
+        \(MarkdownHTMLRenderer.containsMath(body) ? Self.katexStylesheetLink : "")
         </head>
         <body>
         \(body)

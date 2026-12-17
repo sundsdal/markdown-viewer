@@ -8,4 +8,4 @@ swiftc -swift-version 6 -module-cache-path "$CHECK_DIR/modules" \
     Sources/MarkdownViewer/MarkdownTheme.swift \
     Sources/MarkdownViewer/MarkdownHTMLRenderer.swift \
     Tests/HTMLRenderer/main.swift -o "$CHECK_DIR/check-renderer"
-"$CHECK_DIR/check-renderer"
+"$CHECK_DIR/check-renderer" "$PROJECT_DIR/Sources/MarkdownViewer/Resources/markdown-renderer.js"
