@@ -43,12 +43,12 @@ enum MarkdownHTMLRenderer {
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
             font-size: \(fontSize)px;
-            line-height: 1.6;
+            line-height: 1.45;
             color: var(--md-fg);
             background: var(--md-bg);
             max-width: 720px;
             margin: 0 auto;
-            padding: 40px;
+            padding: 24px 40px 40px;
             -webkit-font-smoothing: antialiased;
             overflow-wrap: break-word;
         }
@@ -60,15 +60,18 @@ enum MarkdownHTMLRenderer {
         h6 { font-size: \(fontSize * 0.9)px; font-weight: 600; margin: 0.6em 0 0.2em; color: var(--md-secondary); }
         h1, h2 { padding-bottom: 0.25em; border-bottom: 1px solid var(--md-border); }
         h1, h2, h3, h4, h5, h6, .footnote-item { scroll-margin-top: 64px; }
-        p { margin: 0.7em 0; }
-        a { color: var(--md-link); }
+        h1, h2, h3, h4, h5, h6 { line-height: 1.25; }
+        body > :first-child { margin-top: 0.5em; }
+        p { margin: 0.65em 0; }
+        a { color: var(--md-link); text-decoration: none; }
+        a:hover { text-decoration: underline; }
         code {
             font-family: Menlo, Monaco, "SF Mono", monospace;
             font-size: 0.85em;
             background: var(--md-inline-code-bg);
             color: var(--md-inline-code-fg);
-            padding: 0.1em 0.3em;
-            border-radius: 4px;
+            padding: 0.05em 0.15em;
+            border-radius: 3px;
         }
         pre {
             background: var(--md-code-bg);
@@ -120,7 +123,7 @@ enum MarkdownHTMLRenderer {
         }
         th, td {
             border: 1px solid var(--md-border);
-            padding: 8px 14px;
+            padding: 6px 13px;
             text-align: left;
         }
         th {
@@ -133,11 +136,11 @@ enum MarkdownHTMLRenderer {
         blockquote > :first-child { margin-top: 0; }
         blockquote > :last-child { margin-bottom: 0; }
         ul, ol { padding-left: 1.6em; margin: 0.5em 0; }
-        li > ul, li > ol { margin: 0.15em 0; }
-        li > p { margin: 0.3em 0; }
+        li > ul, li > ol { margin: 0; }
+        li > p { margin: 0.25em 0; }
         .task-list-item { list-style-type: none; }
         .task-list-item-checkbox { margin: 0 0.4em 0.2em -1.5em; vertical-align: middle; }
-        li { margin: 0.2em 0; }
+        li { margin: 0.1em 0; }
         hr { border: none; border-top: 1px solid var(--md-border); margin: 1.2em 0; }
         img, video { max-width: 100%; height: auto; border-radius: 4px; }
         figure { margin: 1em 0; text-align: center; }
@@ -165,8 +168,8 @@ enum MarkdownHTMLRenderer {
         .footnotes ol { padding-left: 1.4em; }
         .markdown-alert {
             --alert-color: #2f81f7;
-            margin: 0.8em 0;
-            padding: 0.4em 1em;
+            margin: 0.65em 0;
+            padding: 0.1em 1em;
             border-left: 3px solid var(--alert-color);
         }
         .markdown-alert-tip { --alert-color: #2da44e; }
@@ -179,10 +182,12 @@ enum MarkdownHTMLRenderer {
             display: flex;
             align-items: center;
             gap: 0.5em;
+            margin-bottom: 0.2em;
             font-weight: 600;
             color: var(--alert-color);
         }
         .markdown-alert-title svg { fill: currentColor; flex: none; }
+        .markdown-alert-title + * { margin-top: 0; }
         .katex-block { overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }
         .katex-error { color: #e5534b; }
         .markdown-render-error { white-space: pre-wrap; }
