@@ -66,7 +66,7 @@ enum MarkdownHTMLRenderer {
         a { color: var(--md-link); text-decoration: none; }
         a:hover { text-decoration: underline; }
         code {
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.85em;
             background: var(--md-inline-code-bg);
             color: var(--md-inline-code-fg);
@@ -80,6 +80,8 @@ enum MarkdownHTMLRenderer {
             padding: 12px 16px;
             overflow-x: auto;
             margin: 0.8em 0;
+            /* Tight enough for box-drawing characters to join up. */
+            line-height: 1.3;
         }
         pre code {
             background: none;
@@ -175,7 +177,7 @@ enum MarkdownHTMLRenderer {
         dt { font-weight: 600; margin-top: 0.6em; }
         dd { margin: 0.2em 0 0.4em 1.5em; }
         kbd {
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.8em;
             padding: 0.1em 0.4em;
             border: 1px solid var(--md-border);
@@ -237,14 +239,14 @@ enum MarkdownHTMLRenderer {
             background: var(--md-frontmatter-header-bg);
         }
         .frontmatter-title {
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.72em;
             font-weight: 650;
             letter-spacing: 0;
             color: var(--md-frontmatter-title);
         }
         .frontmatter-delimiter {
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.76em;
             color: var(--md-frontmatter-delimiter);
         }
@@ -255,7 +257,7 @@ enum MarkdownHTMLRenderer {
             row-gap: 0;
             margin: 0;
             padding: 12px 16px 14px 54px;
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.86em;
             line-height: 1.7;
         }
@@ -270,7 +272,7 @@ enum MarkdownHTMLRenderer {
         }
         .frontmatter-code code {
             display: block;
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.9em;
             line-height: 1.7;
             background: transparent;
@@ -332,7 +334,7 @@ enum MarkdownHTMLRenderer {
         }
         .frontmatter-footer {
             padding: 0 16px 13px 54px;
-            font-family: Menlo, Monaco, "SF Mono", monospace;
+            font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
             font-size: 0.86em;
             line-height: 1;
             color: var(--md-frontmatter-delimiter);
