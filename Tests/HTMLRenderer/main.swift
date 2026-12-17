@@ -99,6 +99,11 @@ check(headings.contains("<h2 id=\"mål-og-avgrensning\">") && headings.contains(
 check(render("Term\n: Definition").contains("<dl>\n<dt>Term</dt>\n<dd>Definition</dd>\n</dl>"), "Definition lists", render("Term\n: Definition"))
 let math = render("Energy $E=mc^2$ costs $5 and $10.\n\n```math\na^2\n```")
 check(MarkdownHTMLRenderer.containsMath(math) && math.contains("costs $5 and $10.") && math.contains("katex-display"), "Math", math)
+// Rich text copies have no KaTeX stylesheet, so they get the TeX source.
+let copiedMath = MarkdownHTMLRenderer.buildFullHTML(markdown: "Energy $E=mc^2$.\n\n$$\na^2\n$$\n\n```math\nb^2\n```", fontSize: 16, theme: .light)
+check(!copiedMath.contains("class=\"katex") && copiedMath.contains("<code class=\"math\">E=mc^2</code>"), "Inline math as text", copiedMath)
+check(copiedMath.contains("<pre class=\"math\"><code>a^2</code></pre>") && copiedMath.contains("<pre class=\"math\"><code>b^2</code></pre>"), "Block math as text", copiedMath)
+check(MarkdownHTMLRenderer.containsMath(render("$x$")), "The web view still gets KaTeX", render("$x$"))
 check(render("See https://example.com.").contains("<a href=\"https://example.com\">https://example.com</a>."), "Autolinks", render("See https://example.com."))
 check(render("---\ntitle: x\n---\n# Body").contains("<section class=\"frontmatter\"") , "Front matter", render("---\ntitle: x\n---\n# Body"))
 

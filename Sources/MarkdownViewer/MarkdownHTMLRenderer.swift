@@ -13,9 +13,10 @@ enum MarkdownHTMLRenderer {
 
     // MARK: - Full HTML document
 
-    /// A standalone document, used for rich text copies.
+    /// A standalone document, used for rich text copies. It cannot load
+    /// KaTeX's stylesheet, so math is written as TeX source instead.
     static func buildFullHTML(markdown: String, fontSize: Double, theme: MarkdownTheme) -> String {
-        let body = renderMarkdownDocument(markdown)
+        let body = renderMarkdownDocument(markdown, mathAsText: true)
         return """
         <!DOCTYPE html>
         <html>
@@ -340,13 +341,15 @@ enum MarkdownHTMLRenderer {
 
     // MARK: - Document sections
 
-    static func renderMarkdownDocument(_ text: String) -> String {
+    /// - Parameter mathAsText: Write math as TeX in `<code>` rather than KaTeX
+    ///   markup, for consumers without KaTeX's stylesheet.
+    static func renderMarkdownDocument(_ text: String, mathAsText: Bool = false) -> String {
         guard let frontMatter = splitFrontMatter(from: text) else {
-            return markdownToHTML(text)
+            return markdownToHTML(text, mathAsText: mathAsText)
         }
 
         let frontMatterHTML = renderFrontMatter(frontMatter.yaml)
-        let markdownHTML = markdownToHTML(frontMatter.body)
+        let markdownHTML = markdownToHTML(frontMatter.body, mathAsText: mathAsText)
         if markdownHTML.isEmpty {
             return frontMatterHTML
         }
@@ -390,9 +393,9 @@ enum MarkdownHTMLRenderer {
 
     // MARK: - Markdown → HTML
 
-    private static func markdownToHTML(_ text: String) -> String {
+    private static func markdownToHTML(_ text: String, mathAsText: Bool) -> String {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return "" }
-        if let html = MarkdownEngine.shared.render(text) {
+        if let html = MarkdownEngine.shared.render(text, mathAsText: mathAsText) {
             return html
         }
         // The renderer script ships with the app, so this only happens in a
@@ -568,7 +571,7 @@ private final class MarkdownEngine: @unchecked Sendable {
     private var renderFunction: JSValue?
     private var didLoad = false
 
-    func render(_ markdown: String) -> String? {
+    func render(_ markdown: String, mathAsText: Bool) -> String? {
         lock.lock()
         defer { lock.unlock() }
 
@@ -579,7 +582,7 @@ private final class MarkdownEngine: @unchecked Sendable {
         guard let context, let renderFunction else { return nil }
 
         context.exception = nil
-        let result = renderFunction.call(withArguments: [markdown])
+        let result = renderFunction.call(withArguments: [markdown, ["mathAsText": mathAsText]])
         guard context.exception == nil, let result, result.isString else {
             return nil
         }

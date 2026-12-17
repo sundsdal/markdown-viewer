@@ -3,7 +3,9 @@
 // JavaScriptCore by MarkdownHTMLRenderer.swift, so it must not touch the DOM.
 //
 // Contract with Swift:
-//   globalThis.MarkdownRenderer.render(markdown) -> html
+//   globalThis.MarkdownRenderer.render(markdown, { mathAsText }) -> html
+//     mathAsText: write math as its TeX source in <code>, for consumers
+//     without KaTeX's stylesheet (rich text copies)
 //   globalThis.__markdownHighlight(code, language) -> highlighted, escaped HTML
 //     (provided by Swift; optional, falls back to escaped text)
 
@@ -378,6 +380,7 @@ md.renderer.rules.fence = (tokens, idx, options, env, self) => {
 		? token.content.slice(0, -1)
 		: token.content;
 	if (language === "math") {
+		if (env.mathAsText) return texBlock(code);
 		return katexFence(tokens, idx, options, env, self);
 	}
 	if (isMermaid(code, language)) {
@@ -410,8 +413,31 @@ md.renderer.rules.html_block = (tokens, idx) =>
 md.renderer.rules.html_inline = (tokens, idx) =>
 	sanitizeHTML(tokens[idx].content);
 
-export function render(markdown) {
-	return md.render(String(markdown), {});
+// KaTeX output needs KaTeX's stylesheet: without it the MathML and HTML
+// layers both show, unpositioned. Consumers that cannot load it get the TeX.
+function texBlock(tex) {
+	return `<pre class="math"><code>${escapeHTML(tex.replace(/\n$/, ""))}</code></pre>\n`;
+}
+for (const rule of [
+	"math_inline",
+	"math_inline_block",
+	"math_inline_bare_block",
+	"math_block",
+]) {
+	const katexRule = md.renderer.rules[rule];
+	md.renderer.rules[rule] = (tokens, idx, options, env, self) => {
+		if (!env.mathAsText) return katexRule(tokens, idx, options, env, self);
+		const tex = tokens[idx].content;
+		return rule === "math_inline"
+			? `<code class="math">${escapeHTML(tex)}</code>`
+			: texBlock(tex);
+	};
+}
+
+export function render(markdown, options = {}) {
+	return md.render(String(markdown), {
+		mathAsText: Boolean(options?.mathAsText),
+	});
 }
 
 globalThis.MarkdownRenderer = { render, sanitizeHTML, isPermittedURL };
